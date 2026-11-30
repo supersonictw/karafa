@@ -1,0 +1,381 @@
+/* Karafa Design System — Operate & Read Craft Tokens */
+
+:root {
+  --karafa-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --karafa-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --karafa-radius: 12px;
+  --karafa-radius-sm: 8px;
+  --karafa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --karafa-duration: 180ms;
+}
+
+.v-application.theme--dark {
+  --karafa-bg: #0E1116;
+  --karafa-surface: #151922;
+  --karafa-surface-subtle: #1B202C;
+  --karafa-surface-hover: #1E2432;
+  --karafa-border: rgba(255, 255, 255, 0.08);
+  --karafa-border-strong: rgba(255, 255, 255, 0.16);
+  --karafa-text: #F3F4F6;
+  --karafa-text-secondary: #A1AAB8;
+  --karafa-text-muted: #7C8596;
+  --karafa-accent: #F59E0B;
+  --karafa-accent-ink: #111318;
+  --karafa-accent-soft: rgba(245, 158, 11, 0.14);
+  --karafa-code-bg: #0B0E13;
+  --karafa-selection: rgba(245, 158, 11, 0.28);
+  background-color: var(--karafa-bg) !important;
+  color: var(--karafa-text) !important;
+}
+
+.v-application.theme--light {
+  --karafa-bg: #FAF8F5;
+  --karafa-surface: #FFFFFF;
+  --karafa-surface-subtle: #F3EFEA;
+  --karafa-surface-hover: #EFEAE2;
+  --karafa-border: rgba(28, 25, 23, 0.1);
+  --karafa-border-strong: rgba(28, 25, 23, 0.18);
+  --karafa-text: #1C1917;
+  --karafa-text-secondary: #57534E;
+  --karafa-text-muted: #78716C;
+  --karafa-accent: #B45309;
+  --karafa-accent-ink: #FFFFFF;
+  --karafa-accent-soft: rgba(180, 83, 9, 0.1);
+  --karafa-code-bg: #F5F2ED;
+  --karafa-selection: rgba(180, 83, 9, 0.2);
+  background-color: var(--karafa-bg) !important;
+  color: var(--karafa-text) !important;
+}
+
+.v-application {
+  font-family: var(--karafa-font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Browser surfaces: selection, caret, focus ring, scrollbar */
+.v-application ::selection {
+  background-color: var(--karafa-selection);
+  color: var(--karafa-text);
+}
+
+.v-application input,
+.v-application textarea {
+  caret-color: var(--karafa-accent);
+}
+
+.v-application :focus-visible {
+  outline: 2px solid var(--karafa-accent);
+  outline-offset: 2px;
+}
+
+.v-application ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.v-application ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.v-application ::-webkit-scrollbar-thumb {
+  background: var(--karafa-border-strong);
+  border-radius: 999px;
+}
+
+.karafa-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.karafa-mono {
+  font-family: var(--karafa-font-mono) !important;
+}
+
+/* Shell & Container */
+.karafa-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+.karafa-shell--reading {
+  max-width: 820px;
+}
+
+.karafa-surface {
+  background-color: var(--karafa-surface) !important;
+  border: 1px solid var(--karafa-border) !important;
+  border-radius: var(--karafa-radius) !important;
+  box-shadow: none !important;
+}
+
+.karafa-topbar {
+  background-color: var(--karafa-surface) !important;
+  border-bottom: 1px solid var(--karafa-border) !important;
+  box-shadow: none !important;
+}
+
+.karafa-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--karafa-text);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+
+.karafa-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: var(--karafa-accent-soft);
+  color: var(--karafa-accent);
+}
+
+/* Note list rows */
+.karafa-note-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  text-decoration: none;
+  color: var(--karafa-text);
+  border-bottom: 1px solid var(--karafa-border);
+  transition: background-color var(--karafa-duration) var(--karafa-ease);
+}
+
+.karafa-note-row:last-child {
+  border-bottom: none;
+}
+
+.karafa-note-row:hover {
+  background-color: var(--karafa-surface-hover);
+}
+
+.karafa-note-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.karafa-note-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--karafa-text);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.karafa-note-excerpt {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--karafa-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.karafa-note-meta {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--karafa-text-muted);
+}
+
+.karafa-lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  background-color: var(--karafa-accent-soft);
+  color: var(--karafa-accent);
+}
+
+/* Editor textarea typography */
+.karafa-editor-input textarea {
+  font-family: var(--karafa-font-mono) !important;
+  font-size: 0.925rem !important;
+  line-height: 1.68 !important;
+  color: var(--karafa-text) !important;
+}
+
+/* Markdown Prose (Read mode) */
+.karafa-prose {
+  max-width: 68ch;
+  color: var(--karafa-text);
+  font-size: 1rem;
+  line-height: 1.72;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.karafa-prose--full {
+  max-width: none;
+}
+
+.karafa-prose > :first-child {
+  margin-top: 0;
+}
+
+.karafa-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.karafa-prose h1,
+.karafa-prose h2,
+.karafa-prose h3,
+.karafa-prose h4 {
+  color: var(--karafa-text);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.karafa-prose h1 {
+  font-size: 1.85rem;
+  margin: 1.5rem 0 0.85rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--karafa-border);
+}
+
+.karafa-prose h2 {
+  font-size: 1.4rem;
+  margin: 1.75rem 0 0.7rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--karafa-border);
+}
+
+.karafa-prose h3 {
+  font-size: 1.15rem;
+  margin: 1.4rem 0 0.5rem;
+}
+
+.karafa-prose p {
+  margin: 0 0 1.05rem;
+}
+
+.karafa-prose a {
+  color: var(--karafa-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+.karafa-prose ul,
+.karafa-prose ol {
+  margin: 0 0 1.1rem;
+  padding-left: 1.5rem;
+}
+
+.karafa-prose li {
+  margin-bottom: 0.35rem;
+}
+
+.karafa-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  background-color: var(--karafa-surface-subtle);
+  border: 1px solid var(--karafa-border);
+  border-radius: var(--karafa-radius-sm);
+  color: var(--karafa-text-secondary);
+}
+
+.karafa-prose code {
+  font-family: var(--karafa-font-mono);
+  font-size: 0.86em;
+  padding: 0.15em 0.4em;
+  border-radius: 5px;
+  background-color: var(--karafa-code-bg);
+  color: var(--karafa-text);
+  border: 1px solid var(--karafa-border);
+}
+
+.karafa-prose pre {
+  margin: 1.25rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: var(--karafa-radius-sm);
+  background-color: var(--karafa-code-bg);
+  border: 1px solid var(--karafa-border);
+  overflow-x: auto;
+}
+
+.karafa-prose pre code {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.karafa-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.92rem;
+}
+
+.karafa-prose th,
+.karafa-prose td {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--karafa-border);
+  text-align: left;
+}
+
+.karafa-prose th {
+  background-color: var(--karafa-surface-subtle);
+  font-weight: 600;
+}
+
+.karafa-prose hr {
+  border: none;
+  border-top: 1px solid var(--karafa-border);
+  margin: 1.75rem 0;
+}
+
+.karafa-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--karafa-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-application *,
+  .v-application *::before,
+  .v-application *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .karafa-shell {
+    padding: 16px 12px 48px;
+  }
+
+  .karafa-note-row {
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+
+  .karafa-note-meta {
+    flex-direction: row;
+    align-items: center;
+  }
+}

@@ -1,23 +1,23 @@
-import { shallowMount, createLocalVue } from '@vue/test-utils'
-import AboutView from '@/views/AboutView.vue'
-import Vuetify from 'vuetify'
+import Vue from 'vue';
+import Vuetify from 'vuetify';
+import { shallowMount } from '@vue/test-utils';
+import AboutView from '@/views/AboutView.vue';
 
-const localVue = createLocalVue()
-localVue.use(Vuetify)
+Vue.use(Vuetify);
 
 describe('AboutView.vue', () => {
-  let vuetify
+  let vuetify;
 
   beforeEach(() => {
-    vuetify = new Vuetify()
-  })
+    vuetify = new Vuetify();
+  });
 
   it('renders about page content', () => {
     const wrapper = shallowMount(AboutView, {
-      localVue,
-      vuetify
-    })
-    expect(wrapper.text()).toContain('About Karafa')
-    expect(wrapper.text()).toContain('Markdown note-taking application')
-  })
-})
+      vuetify,
+    });
+    expect(wrapper.text()).toContain('About Karafa');
+    expect(wrapper.text()).toContain('Markdown note-taking application');
+    expect(wrapper.text()).toContain('AES-256-GCM');
+  });
+});

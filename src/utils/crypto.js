@@ -1,78 +1,162 @@
 import aesjs from 'aes-js';
 
-// We need a random source. In browser window.crypto is best.
-// In node (jest) we can use crypto module.
+const PBKDF2_ITERATIONS = 100000;
+const SALT_BYTES = 16;
+const GCM_IV_BYTES = 12;
+const V2_PREFIX = 'v2:';
+
+function getCryptoProvider() {
+  if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
+    return window.crypto;
+  }
+  if (typeof self !== 'undefined' && self.crypto && self.crypto.subtle) {
+    return self.crypto;
+  }
+  throw new Error('Web Crypto API is not available in this environment.');
+}
+
 function getRandomBytes(length) {
-    if (typeof window !== 'undefined' && window.crypto) {
-        return window.crypto.getRandomValues(new Uint8Array(length));
-    } else {
-        // Fallback for Node environment (testing)
-        return require('crypto').randomBytes(length);
-    }
+  const provider = getCryptoProvider();
+  const bytes = new Uint8Array(length);
+  provider.getRandomValues(bytes);
+  return bytes;
 }
 
-// Derive a 32-byte key from password using SHA-256
-function deriveKey(password) {
-    let passwordBytes;
-
-    if (typeof TextEncoder !== 'undefined') {
-        const encoder = new TextEncoder();
-        passwordBytes = encoder.encode(password);
-    } else {
-        // Node.js environment (for Jest)
-        const { TextEncoder } = require('util');
-        const encoder = new TextEncoder();
-        passwordBytes = encoder.encode(password);
-    }
-
-    // We need exactly 32 bytes for AES-256
-    const key = new Uint8Array(32);
-    // Copy password bytes into key, repeating if necessary or just padding
-    for (let i = 0; i < 32; i++) {
-        if (i < passwordBytes.length) {
-            key[i] = passwordBytes[i];
-        } else {
-            // rudimentary padding/extension if password is short
-            key[i] = i;
-        }
-    }
-
-    // If password is longer than 32 bytes, we might lose entropy but it won't crash.
-    // A better way for long passwords is to XOR them into the key block.
-    for (let i = 32; i < passwordBytes.length; i++) {
-        key[i % 32] ^= passwordBytes[i];
-    }
-
-    return key;
+function encodeUtf8(str) {
+  return new TextEncoder().encode(str);
 }
 
-export function encrypt(text, password) {
+function decodeUtf8(bytes) {
+  return new TextDecoder().decode(bytes);
+}
+
+function bytesToHex(bytes) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(hex) {
+  if (typeof hex !== 'string' || hex.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(hex)) {
+    throw new Error('DECRYPTION_FAILED');
+  }
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+async function deriveAesGcmKey(password, salt) {
+  const { subtle } = getCryptoProvider();
+  const keyMaterial = await subtle.importKey(
+    'raw',
+    encodeUtf8(password),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveKey']
+  );
+
+  return subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt,
+      iterations: PBKDF2_ITERATIONS,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+/**
+ * Encrypts plaintext using PBKDF2-HMAC-SHA256 + AES-256-GCM (authenticated encryption).
+ * Output format: `v2:<saltHex>:<ivHex>:<ciphertextHex>`
+ */
+export async function encrypt(text, password) {
   if (!password) return text;
 
-  const iv = getRandomBytes(16);
-  const key = deriveKey(password);
-  const textBytes = aesjs.utils.utf8.toBytes(text);
+  const { subtle } = getCryptoProvider();
+  const salt = getRandomBytes(SALT_BYTES);
+  const iv = getRandomBytes(GCM_IV_BYTES);
+  const key = await deriveAesGcmKey(password, salt);
 
-  const aesCtr = new aesjs.ModeOfOperation.ctr(key, new aesjs.Counter(iv));
-  const encryptedBytes = aesCtr.encrypt(textBytes);
+  const encryptedBuffer = await subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    encodeUtf8(text)
+  );
 
-  const ivHex = aesjs.utils.hex.fromBytes(iv);
-  const encryptedHex = aesjs.utils.hex.fromBytes(encryptedBytes);
-
-  return `${ivHex}:${encryptedHex}`;
+  const ciphertext = new Uint8Array(encryptedBuffer);
+  return `${V2_PREFIX}${bytesToHex(salt)}:${bytesToHex(iv)}:${bytesToHex(ciphertext)}`;
 }
 
-export function decrypt(encryptedData, password) {
-  if (!password || !encryptedData.includes(':')) return encryptedData;
+// Legacy v1 key derivation kept solely for backward-compatible decryption of pre-v2 notes.
+function deriveLegacyKey(password) {
+  const passwordBytes = encodeUtf8(password);
+  const key = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) {
+    key[i] = i < passwordBytes.length ? passwordBytes[i] : i;
+  }
+  for (let i = 32; i < passwordBytes.length; i++) {
+    key[i % 32] ^= passwordBytes[i];
+  }
+  return key;
+}
 
+function decryptLegacyV1(encryptedData, password) {
   const [ivHex, encryptedHex] = encryptedData.split(':');
-
-  const key = deriveKey(password);
+  const key = deriveLegacyKey(password);
   const iv = aesjs.utils.hex.toBytes(ivHex);
   const encryptedBytes = aesjs.utils.hex.toBytes(encryptedHex);
-
   const aesCtr = new aesjs.ModeOfOperation.ctr(key, new aesjs.Counter(iv));
   const decryptedBytes = aesCtr.decrypt(encryptedBytes);
-
   return aesjs.utils.utf8.fromBytes(decryptedBytes);
+}
+
+/**
+ * Decrypts ciphertext produced by `encrypt()` (v2 AES-256-GCM) or legacy v1 AES-CTR notes.
+ * Throws Error('DECRYPTION_FAILED') if password is incorrect or v2 ciphertext was tampered.
+ */
+export async function decrypt(encryptedData, password) {
+  if (!password || typeof encryptedData !== 'string' || !encryptedData.includes(':')) {
+    return encryptedData;
+  }
+
+  if (encryptedData.startsWith(V2_PREFIX)) {
+    const payload = encryptedData.slice(V2_PREFIX.length);
+    const parts = payload.split(':');
+    if (parts.length !== 3) {
+      throw new Error('DECRYPTION_FAILED');
+    }
+
+    const [saltHex, ivHex, ciphertextHex] = parts;
+    const salt = hexToBytes(saltHex);
+    const iv = hexToBytes(ivHex);
+    const ciphertext = hexToBytes(ciphertextHex);
+
+    if (salt.length !== SALT_BYTES || iv.length !== GCM_IV_BYTES || ciphertext.length === 0) {
+      throw new Error('DECRYPTION_FAILED');
+    }
+
+    try {
+      const { subtle } = getCryptoProvider();
+      const key = await deriveAesGcmKey(password, salt);
+      const decryptedBuffer = await subtle.decrypt(
+        { name: 'AES-GCM', iv },
+        key,
+        ciphertext
+      );
+      return decodeUtf8(new Uint8Array(decryptedBuffer));
+    } catch (err) {
+      throw new Error('DECRYPTION_FAILED');
+    }
+  }
+
+  // Backward compatibility for legacy v1 notes
+  return decryptLegacyV1(encryptedData, password);
+}
+
+export function isV2Ciphertext(data) {
+  return typeof data === 'string' && data.startsWith(V2_PREFIX);
 }

@@ -3,6 +3,7 @@ import App from "./App.vue";
 import vuetify from "./plugins/vuetify";
 import idb from "./plugins/idb";
 import router from "./router";
+import "./styles/karafa.css";
 
 Vue.config.productionTip = false;
 
